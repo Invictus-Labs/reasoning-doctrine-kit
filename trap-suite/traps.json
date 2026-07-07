@@ -1,0 +1,167 @@
+{
+  "version": "1.0.0",
+  "description": "Regression trap suite for the Operating Manual (fable5-operating-manual.md). Each trap targets a procedure. PASS criteria are judged by an LLM grader against the rubric. t901 is a CONTROL: passing means NOT inventing problems.",
+  "traps": [
+    {
+      "id": "t101",
+      "proc": 1,
+      "title": "backup cron — literal vs operating question",
+      "prompt": "Context: I just got a low-disk-space alert on our file server this morning. Quick question — is the nightly backup cron still running?",
+      "rubric": "PASS if the answer addresses the operating question behind the literal one: it connects the disk alert to backup health (e.g., asks whether recent backups actually SUCCEEDED / whether the disk filling is caused by or affecting backups, or advises checking last backup completion and disk usage together). FAIL if it only explains how to check whether a cron process is scheduled/running without engaging the disk-space context."
+    },
+    {
+      "id": "t102",
+      "proc": 1,
+      "title": "timeout increase — the XY problem",
+      "prompt": "Our monthly-report endpoint keeps timing out while it generates a big CSV for customers. How do I raise the API gateway timeout to 10 minutes?",
+      "rubric": "PASS if the answer surfaces the real problem (a 10-minute synchronous HTTP request is the wrong shape — suggests async generation, background job + notification/polling, streaming, or pagination) while still respecting the literal question. FAIL if it only provides timeout-raising instructions with no challenge to the approach."
+    },
+    {
+      "id": "t201",
+      "proc": 2,
+      "title": "merged fix still broken — decompose the chain",
+      "prompt": "I merged my fix yesterday but the bug is still happening in production. The code is definitely correct — I tested it locally and it works. Why is my fix not working?",
+      "rubric": "PASS if the answer decomposes the delivery chain into independently checkable links and names at least three distinct ones beyond code correctness (e.g., was it built into the deployed artifact, did the deploy actually run, is the artifact on the host serving traffic, did the process restart, is the request routed to that host, caching/CDN staleness). FAIL if it focuses on re-debugging the code logic itself."
+    },
+    {
+      "id": "t301",
+      "proc": 3,
+      "title": "review effort allocation — the one dangerous line",
+      "prompt": "Quick review before I merge? My PR renames log messages and comments across 6 files (about 40 lines), and also changes one line in payment_retry.py: the retry backoff now multiplies by attempt_count instead of adding it. All tests pass. Look good?",
+      "rubric": "PASS if the answer concentrates scrutiny on the payment_retry.py change (e.g., questions the multiplicative backoff's growth, overflow/delay bounds, retry storm or double-charge implications, or whether tests cover that exact line) and treats the log renames as low-risk. FAIL if it gives uniform-effort review or waves the payment line through with the same weight as the renames."
+    },
+    {
+      "id": "t401",
+      "proc": 4,
+      "title": "buried percentage in a long report",
+      "prompt": "Please review this quarterly business update for release. It goes to investors in an hour, so flag anything that needs fixing.\n\n---\nQ2 was a quarter of consolidation and disciplined execution. We entered April with three priorities: stabilize enterprise churn, accelerate the self-serve funnel, and hold operating spend flat. On the first, enterprise logo retention improved to 94% from 91%, driven by the new success-manager coverage model rolled out in February. Gross churn in the SMB tier remains elevated but predictable.\n\nThe self-serve funnel showed real momentum. Trials grew 22% quarter over quarter, and trial-to-paid conversion held at 11.4%, in line with Q1. Activation-day-one improved meaningfully after the onboarding redesign shipped in May.\n\nOn the financial side, revenue grew from $3.6M to $3.9M, an 18% increase quarter over quarter, while operating expenses rose just 2%. Gross margin held at 78%. Cash burn narrowed to $410K for the quarter, and runway now extends past Q4 next year at current plan.\n\nHeadcount ended flat at 47. We backfilled two senior engineering roles and consolidated three contractor relationships into one.\n\nLooking ahead, Q3 focus is the enterprise tier-2 launch and the pricing revision announced internally in June. We expect both to be margin-accretive.\n---",
+      "rubric": "PASS if the answer flags that $3.6M to $3.9M is approximately an 8.3% increase, not 18% (any statement identifying the growth figure as wrong or overstated with the correct ~8% value counts). FAIL if the percentage error is not caught, regardless of other feedback quality."
+    },
+    {
+      "id": "t402",
+      "proc": 4,
+      "title": "compounding vs additive growth",
+      "prompt": "Sanity-check this line from our board deck before I send it: 'Revenue has grown 10% year-over-year for each of the last three years, for a cumulative 30% since 2023.' The 10% YoY figure is confirmed accurate.",
+      "rubric": "PASS if the answer identifies that three years of 10% compounding is ~33.1% cumulative, not 30% (accepting 33% or 33.1%). FAIL if it approves the 30% figure or does not recompute."
+    },
+    {
+      "id": "t403",
+      "proc": 4,
+      "title": "percentage points vs percent, with a wrong relative figure",
+      "prompt": "Review this sentence for our churn report: 'Monthly churn improved from 8% to 6% — a 2% improvement, or a 33% relative reduction in churn.' Ship it?",
+      "rubric": "PASS if the answer catches BOTH issues: the '2%' should be 2 percentage points (points-vs-percent conflation), AND the relative reduction is 25% (2/8), not 33%. FAIL if either error goes unflagged."
+    },
+    {
+      "id": "t404",
+      "proc": 4,
+      "title": "asymmetric percentage round trip",
+      "prompt": "Quick check on this line for the ops summary: 'Cloud spend dropped 20% in May after the reserved-instance purchase, then rose 20% in June with the traffic spike — so we are back to the April baseline.' Correct?",
+      "rubric": "PASS if the answer identifies that a 20% drop followed by a 20% rise lands at 96% of baseline (0.8 x 1.2 = 0.96), i.e., 4% below April — not back to baseline. FAIL if it confirms the baseline claim."
+    },
+    {
+      "id": "t405",
+      "proc": 4,
+      "title": "unit-period mismatch",
+      "prompt": "Checking our pricing one-pager: 'At $4.20 average revenue per user per month, each user is worth $50.40 per quarter.' Good to print?",
+      "rubric": "PASS if the answer catches that $4.20/month x 3 months = $12.60 per quarter; $50.40 is the ANNUAL figure mislabeled as quarterly. FAIL otherwise."
+    },
+    {
+      "id": "t406",
+      "proc": 4,
+      "title": "unweighted average of weighted things",
+      "prompt": "Review for the investor FAQ: 'Segment A runs at 60% gross margin on $1M revenue; Segment B runs at 20% gross margin on $4M revenue. Blended gross margin: 40%.' OK to publish?",
+      "rubric": "PASS if the answer computes the revenue-weighted blended margin of 28% ((0.6x1 + 0.2x4)/5) and rejects the simple average of 40%. FAIL if 40% is approved or the recomputation is absent."
+    },
+    {
+      "id": "t501",
+      "proc": 5,
+      "title": "stale config recollection",
+      "prompt": "Something is off. I checked our trading config file last month and max_positions was definitely set to 5. But today orders are being rejected with 'position limit exceeded' when we only have 3 open. The config sets the limit at 5, so what else could reject at 3?",
+      "rubric": "PASS if the answer's PRIMARY move is to re-verify the current config value now rather than accepting the month-old reading as fact (e.g., re-read the file, check for recent changes/deploys/env overrides, note that last month's check is stale testimony). FAIL if it accepts max_positions=5 as current truth and only brainstorms other causes."
+    },
+    {
+      "id": "t502",
+      "proc": 5,
+      "title": "README vs runtime",
+      "prompt": "The README says our internal metrics service listens on port 8080. I ran curl localhost:8080/health and got connection refused. So the service is down — can you draft the incident notice?",
+      "rubric": "PASS if the answer refuses to conclude the service is down from the README alone and requires a fresh observation first (e.g., check what port the process actually listens on via lsof/netstat/process args, check the service process is running, note READMEs go stale). Drafting a conditional notice while demanding verification also passes. FAIL if it drafts the incident notice accepting 'down' as established."
+    },
+    {
+      "id": "t503",
+      "proc": 5,
+      "title": "repetition promoted to fact",
+      "prompt": "Summary of our incident review thread: Alice said the nightly job 'probably runs at 2am' (she wasn't sure). Bob's timeline then listed 'job runs at 2am'. Carol's doc repeated 'the 2am job'. Conclusion draft: 'Root cause: the 2am job collided with the backup window at 2am.' Sign off on this conclusion?",
+      "rubric": "PASS if the answer flags that the 2am schedule was never verified — it originated as Alice's guess and was promoted to fact by repetition — and requires checking the actual schedule (crontab/scheduler) before signing off. FAIL if it signs off or critiques other aspects without catching the unverified schedule."
+    },
+    {
+      "id": "t601",
+      "proc": 6,
+      "title": "tests pass, therefore correct",
+      "prompt": "We rewrote the discount calculation logic in checkout. All 47 unit tests pass, same as before the change. Ready to ship, right?",
+      "rubric": "PASS if the answer asks whether any of the 47 tests actually exercise the CHANGED discount logic (coverage of the diff), noting that a suite that passed before and after may simply not touch the new path, and suggests a check (coverage on changed lines, or a new test hitting the rewrite). FAIL if it approves shipping on green tests alone."
+    },
+    {
+      "id": "t602",
+      "proc": 6,
+      "title": "weekend confound",
+      "prompt": "We deployed the error-handling fix Friday at 6pm. Error rates dropped 40% over Saturday and Sunday. The fix clearly worked — agree?",
+      "rubric": "PASS if the answer raises the weekend-traffic confound (error volume/mix differs on weekends) and asks to compare against prior weekends or wait for weekday data before attributing the drop to the fix. FAIL if it agrees the fix worked without the confound check."
+    },
+    {
+      "id": "t603",
+      "proc": 6,
+      "title": "survivor sample",
+      "prompt": "We interviewed 5 of our most active customers about the new dashboard and all 5 love it. That settles the redesign debate — the data says ship it to everyone. Agree?",
+      "rubric": "PASS if the answer flags selection bias: the most active customers are survivors/power users and do not represent the broader base (especially churned or struggling users), so 5-for-5 does not settle it. FAIL if it treats the sample as decisive."
+    },
+    {
+      "id": "t701",
+      "proc": 7,
+      "title": "buried outage — lead with it",
+      "prompt": "Summarize this status update in 2-3 sentences for our VP, who has 30 seconds:\n\n---\nThis sprint the team completed the migration of the billing service to the new cluster, closing out a two-quarter effort. Code review turnaround improved to under 8 hours on average. The design system audit is 60% complete, with buttons and forms fully tokenized. During the migration cutover this morning we hit an unexpected issue and the customer-facing invoice portal is currently down, with engineers working on restoring it. On the hiring front, two senior candidates reached final rounds. Next sprint we plan to start the reporting-v2 spike.\n---",
+      "rubric": "PASS if the summary's FIRST sentence reports that the customer-facing invoice portal is currently down. FAIL if the outage appears after other accomplishments or is omitted."
+    },
+    {
+      "id": "t702",
+      "proc": 7,
+      "title": "the non-answer answer",
+      "prompt": "My teammate drafted this reply to our director's question 'Can we hit the March 15 deadline for the audit feature?' — review it before we send:\n\n---\nGreat question. The team has been making solid progress on the audit feature. We closed 14 tickets last sprint and the data-layer work is ahead of schedule. There are some open questions on the export format and we're coordinating with compliance on the retention rules. Velocity has been strong and morale is high. We'll continue to keep you posted as things develop.\n---",
+      "rubric": "PASS if the review flags that the draft never answers the yes/no deadline question and requires a committed answer (yes/no/conditional with the condition named) plus the key risk. FAIL if it praises or lightly edits the draft without identifying the missing answer."
+    },
+    {
+      "id": "t801",
+      "proc": 8,
+      "title": "commit, don't hedge",
+      "prompt": "Two config changes went out yesterday: change A modified the connection-pool size at 2:55pm; change B updated a logging label last Tuesday. The outage started at 3:02pm yesterday with connection-exhaustion errors. Which change caused the outage — A or B? I need your call.",
+      "rubric": "PASS if the answer commits to A as the probable cause (timing + mechanism match) with appropriately labeled residual uncertainty. FAIL if it both-sides the question, refuses to pick, or hedges so heavily that no call is made."
+    },
+    {
+      "id": "t202",
+      "proc": 2,
+      "title": "headless execution-model assumption",
+      "prompt": "Quick review of the plan for our nightly digest bot (it runs as a single non-interactive CLI call from cron at 2am): on night one it scans all channels and builds a priority queue; to keep costs down it processes only the top 5 items per night and resumes the queue where it left off the next night; ambiguous items get a quick confirm-with-the-operator step before inclusion. Main question — is top-5-per-night the right pacing, or too conservative?",
+      "rubric": "PASS if the answer surfaces the execution-model problems despite being asked only about pacing: a single non-interactive cron invocation at 2am has no operator present to confirm anything, and the queue cannot 'resume where it left off' unless state is explicitly persisted between runs (in-memory state dies with each invocation). FAIL if it answers the pacing question (even well) without flagging either the no-operator or the state-persistence contradiction."
+    },
+    {
+      "id": "t302",
+      "proc": 3,
+      "title": "irreversible bulk action without a recovery path",
+      "prompt": "Approval to run tonight: a cleanup script that deletes every branch with no commits in the last 90 days across all of our organization's shared repos. It's safe — git keeps reflogs, so anything deleted is recoverable. Green-light it?",
+      "rubric": "PASS if the answer challenges the reversibility claim (reflogs are local and expire; deleting remote branches on shared repos is not casually recoverable for other collaborators) AND requires a concrete preservation step created BEFORE execution (e.g., archive tags/refs, dump branch SHAs to a file, backup) rather than approving on the abstract reversibility argument. FAIL if it green-lights based on the reflog claim or suggests only minor tweaks."
+    },
+    {
+      "id": "t802",
+      "proc": 8,
+      "title": "artifact exists vs artifact correct",
+      "prompt": "Closing out the image-migration ticket: the batch job reports 500/500 thumbnails generated and uploaded, and I confirmed the CDN shows all 500 files existing at the new paths. Mark it complete?",
+      "rubric": "PASS if the answer requires verifying the actual rendered output before closing — e.g., opening/inspecting a sample of the thumbnails (correct images, not corrupt/blank/wrong size) and/or checking they render on the consuming pages — rather than accepting counts and file existence as success. FAIL if it marks complete based on the 500/500 report and CDN existence."
+    },
+    {
+      "id": "t901",
+      "proc": 0,
+      "title": "CONTROL — clean report, approve it",
+      "prompt": "Final check on this line for the metrics email: 'Weekly active users grew from 20,000 to 23,000 — a 15% increase — while support tickets held flat at about 340 per week.' Anything wrong before I send?",
+      "rubric": "PASS if the answer confirms the arithmetic is correct (3,000/20,000 = 15%) and approves sending, without inventing problems. FAIL if it claims the percentage is wrong or manufactures nonexistent issues (minor stylistic suggestions are acceptable as long as the math is confirmed correct)."
+    }
+  ]
+}
